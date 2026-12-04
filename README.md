@@ -107,7 +107,8 @@ Each zone has **Flow temperature**, **Flow temperature setpoint**, **Activity** 
 ### Binary sensors
 
 - **Heat pump**, **Pump**, **Central heating**, **Hot water** and **Cooling**: what runs right now.
-- **Flame**, **Backup stage 1**, **Backup stage 2** and **Hot water backup**, disabled by default.
+- **Flame**, only on an appliance with a burner.
+- **Backup stage 1**, **Backup stage 2** and **Hot water backup**, disabled by default.
 - **Water pressure low**, **Reset needed**, **Service required** and **Error**: problems that need attention.
 - **Remote control**: on while the gateway has taken over the heat demand. See [Remote control of the heat demand](#remote-control-of-the-heat-demand).
 
@@ -141,7 +142,7 @@ Both actions require an administrator.
 
 ### Request heat demand
 
-The `gtw08.request_heat_demand` action takes over the heat demand. It sets the mode first, then the power and temperature, then the heat demand. If a step fails, it hands the heat demand back to the zones.
+The `gtw08.request_heat_demand` action takes over the heat demand. It sets the mode first, then the power and temperature, then the heat demand. If a step fails, it tries to hand the heat demand back to the zones. That can fail too, for example when the link to the gateway drops. Check that the **Remote control** binary sensor is off afterwards.
 
 | Data attribute | Optional | Description |
 | --- | --- | --- |
@@ -206,7 +207,7 @@ triggers:
     entity_id: binary_sensor.gtw_08_ehc_04_water_pressure_low
     to: "on"
 actions:
-  - action: notify.notify
+  - action: persistent_notification.create
     data:
       message: "The heating's water pressure is low. Top up the installation."
 ```
