@@ -21,12 +21,16 @@ def main() -> None:
     parser.add_argument("--library", type=Path, default=ROOT.parent / "gtw08-modbus")
     args = parser.parse_args()
 
-    shutil.rmtree(TARGET, ignore_errors=True)
+    # Copy next to the target first, so a wrong --library keeps the old copy
+    staging = TARGET.with_name(f"{TARGET.name}.new")
+    shutil.rmtree(staging, ignore_errors=True)
     shutil.copytree(
         args.library / "src" / "gtw08_modbus",
-        TARGET,
+        staging,
         ignore=shutil.ignore_patterns("__pycache__"),
     )
+    shutil.rmtree(TARGET, ignore_errors=True)
+    staging.rename(TARGET)
 
 
 if __name__ == "__main__":
