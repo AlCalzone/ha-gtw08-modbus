@@ -83,6 +83,8 @@ If the gateway moves to another serial port, converter or unit ID, update the se
 
 When the appliance reports a serial number, the integration accepts the new settings only if they lead to the same appliance.
 
+Reconfiguration keeps the connection type. To switch, for example from an RS-485 adapter to an Ethernet converter, remove the integration entry and add it again.
+
 ## Entities
 
 The appliance is one device. Each zone it serves gets its own device, such as **Zone 1**.
