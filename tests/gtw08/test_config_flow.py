@@ -27,6 +27,7 @@ from custom_components.gtw08.const import (
     TYPE_SERIAL,
     TYPE_TCP,
 )
+from custom_components.gtw08.gtw08_modbus import Gtw08Appliance
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.const import CONF_DEVICE, CONF_HOST, CONF_PORT, CONF_TYPE
 from homeassistant.core import HomeAssistant
@@ -247,6 +248,29 @@ async def test_user_flow_same_link_without_serial_number(
     )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["result"].unique_id is None
+
+
+@pytest.mark.usefixtures("mock_setup_entry", "mock_temporary_unit")
+async def test_user_flow_link_added_during_the_probe(
+    hass: HomeAssistant, mock_unit: MockModbusUnit
+) -> None:
+    """Test a flow aborts when another entry takes the link while it probes."""
+    mock_unit.holding[7228] = [0, 0]
+    detect = Gtw08Appliance.async_detect
+
+    async def _detect_while_another_flow_finishes(
+        *args: Any, **kwargs: Any
+    ) -> Gtw08Appliance:
+        MockConfigEntry(domain=DOMAIN, data=MOCK_ENTRY_DATA).add_to_hass(hass)
+        return await detect(*args, **kwargs)
+
+    flow_id = await _start(hass, TYPE_SERIAL)
+    with patch.object(
+        Gtw08Appliance, "async_detect", side_effect=_detect_while_another_flow_finishes
+    ):
+        result = await hass.config_entries.flow.async_configure(flow_id, SERIAL_INPUT)
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"
 
 
 @pytest.mark.usefixtures("mock_setup_entry", "mock_temporary_unit")
