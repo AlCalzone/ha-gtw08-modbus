@@ -6,7 +6,7 @@ Here's what we had to fix, grouped by area. It comes from the review fixes on th
 - The station announces an address on a network of its own that Home Assistant can't reach. Pick an IPv4 address on a subnet Home Assistant is actually connected to.
 - Use the serial number as the unique ID, and reject a host that answers with a different serial number. That applies to reconfigure too.
 - Probe once which register blocks the firmware serves, and only create entities for those. Older firmware refuses newer blocks.
-- If any polled block fails, the whole poll fails. Keep doubtful blocks out of the regular poll.
+- A failed block takes only its own entities unavailable. Keep doubtful blocks out of the regular poll.
 
 **Entities and values**
 - Only create sensors for hardware that's installed. Don't create one that will always show 0.
@@ -32,7 +32,7 @@ Here's what we had to fix, grouped by area. It comes from the review fixes on th
 - Comment every bare register number with what it holds.
 - Keep docstrings to one line, and explain each assertion where it happens.
 - Test the transitions: hardware that appears after setup, hardware that disappears, and a reload while a part is absent.
-- Keep `translations/en.json` in sync with the strings the code uses. A stale file gives wrong names in tests and in a running Home Assistant. `scripts/check_translations.py` checks it.
+- Keep `translations/en.json` in sync with the strings the code uses. A stale file gives wrong names in tests and in a running Home Assistant.
 
 **Process**
 - One feature per PR, and put a dependency bump in its own PR.

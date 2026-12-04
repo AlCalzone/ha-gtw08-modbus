@@ -260,4 +260,5 @@ async def test_action_without_a_pump_reading(
 
     state = hass.states.get(ZONE_1)
     assert state is not None
+    assert state.state == HVACMode.AUTO
     assert "hvac_action" not in state.attributes

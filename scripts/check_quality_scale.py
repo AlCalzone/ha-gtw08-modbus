@@ -126,7 +126,8 @@ def check_done(done: set[str]) -> list[str]:
     checks = {
         "brands": (INTEGRATION / "brand" / "icon.png").is_file(),
         "config-flow": manifest.get("config_flow") is True and bool(config_flow),
-        "dependency-transparency": all(
+        "dependency-transparency": not (INTEGRATION / "gtw08_modbus").exists()
+        and all(
             re.fullmatch(r"[A-Za-z0-9_.\[\]-]+==[^=]+", requirement)
             for requirement in manifest.get("requirements", [])
         ),

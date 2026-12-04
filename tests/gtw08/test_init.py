@@ -226,7 +226,7 @@ async def test_no_zone_removal_while_unloaded(
         identifiers={(DOMAIN, f"{SERIAL_NUMBER}_zone_9")},
         parent_device_id=appliance.id,
     )
-    await hass.config_entries.async_unload(init_integration.entry_id)
+    assert await hass.config_entries.async_unload(init_integration.entry_id)
     assert await async_setup_component(hass, "config", {})
     client = await hass_ws_client(hass)
 
@@ -235,6 +235,8 @@ async def test_no_zone_removal_while_unloaded(
     )
     response = await client.receive_json()
     assert response["success"] is False
+    assert response["error"]["code"] == "home_assistant_error"
+    assert device_registry.async_get(stale.id) is not None
 
 
 async def test_entry_without_serial_number(
