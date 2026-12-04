@@ -215,6 +215,9 @@ class Gtw08ConfigFlow(ConfigFlow, domain=DOMAIN):
                 if appliance.serial_number is not None:
                     await self.async_set_unique_id(str(appliance.serial_number))
                     self._abort_if_unique_id_configured()
+                # Check again because another flow may have added the link
+                # while this one probed
+                self._abort_if_link_configured(data)
                 return self.async_create_entry(title=_title(appliance), data=data)
 
         return self.async_show_form(
