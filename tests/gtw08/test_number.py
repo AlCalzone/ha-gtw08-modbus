@@ -1,22 +1,18 @@
 """Tests for the GTW-08 number platform."""
 
+from modbus_connection.mock import MockModbusUnit
 import pytest
+from pytest_homeassistant.common import MockConfigEntry, snapshot_platform
+from syrupy.assertion import SnapshotAssertion
+
 from homeassistant.components.number import (
     ATTR_VALUE,
-    SERVICE_SET_VALUE,
-)
-from homeassistant.components.number import (
     DOMAIN as NUMBER_DOMAIN,
+    SERVICE_SET_VALUE,
 )
 from homeassistant.const import ATTR_ENTITY_ID, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from modbus_connection.mock import MockModbusUnit
-from pytest_homeassistant_custom_component.common import (
-    MockConfigEntry,
-    snapshot_platform,
-)
-from syrupy.assertion import SnapshotAssertion
 
 
 @pytest.fixture
@@ -59,20 +55,6 @@ async def test_entities(
             648,
             4500,
             id="fixed_flow",
-        ),
-        pytest.param(
-            "number.gtw_08_ehc_04_remote_power_request",
-            60,
-            256,
-            60,
-            id="remote_power",
-        ),
-        pytest.param(
-            "number.gtw_08_ehc_04_remote_temperature_request",
-            55,
-            257,
-            5500,
-            id="remote_temperature",
         ),
     ],
 )

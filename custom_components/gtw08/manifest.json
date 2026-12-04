@@ -1,6 +1,10 @@
 {
   "domain": "gtw08",
   "name": "GTW-08 Modbus gateway",
+  "categories": [
+    "climate.heat_pumps_air_conditioning",
+    "climate.thermostats_heating"
+  ],
   "codeowners": [
     "@AlCalzone"
   ],
@@ -9,10 +13,10 @@
     "modbus",
     "usb"
   ],
-  "documentation": "https://github.com/AlCalzone/hacs-gtw08",
+  "documentation": "https://github.com/AlCalzone/ha-gtw08-modbus",
   "integration_type": "device",
   "iot_class": "local_polling",
-  "issue_tracker": "https://github.com/AlCalzone/hacs-gtw08/issues",
+  "issue_tracker": "https://github.com/AlCalzone/ha-gtw08-modbus/issues",
   "loggers": [
     "custom_components.gtw08.gtw08_modbus",
     "modbus_connection",

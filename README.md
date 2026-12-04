@@ -15,7 +15,7 @@ The gateway's factory settings are 9600 baud, no parity and unit ID 100. DIP swi
 ## Installation
 
 1. In HACS, open the menu in the top right corner and choose **Custom repositories**.
-2. Add `https://github.com/AlCalzone/hacs-gtw08` with the type **Integration**.
+2. Add `https://github.com/AlCalzone/ha-gtw08-modbus` with the type **Integration**.
 3. Find **GTW-08 Modbus gateway** in HACS, download it, and restart Home Assistant.
 4. Go to **Settings** > **Devices & services**, select **Add integration**, and choose **GTW-08 Modbus gateway**.
 5. Pick how the gateway is connected:
@@ -42,7 +42,7 @@ The integration polls every 30 seconds. The gateway fetches a value from the app
 
 ## Reporting problems
 
-Open an [issue](https://github.com/AlCalzone/hacs-gtw08/issues) and attach the diagnostics download from the integration's device page. It contains the raw registers the integration read, minus the serial number, host and serial port. The register map comes from the manufacturer's configuration manual 7854678 of September 2023 and has not been checked against a real appliance yet, so a raw dump is what a wrong value is tracked down with.
+Open an [issue](https://github.com/AlCalzone/ha-gtw08-modbus/issues) and attach the diagnostics download from the integration's device page. It contains the raw registers the integration read, minus the serial number, host and serial port. The register map comes from the manufacturer's configuration manual 7854678 of September 2023 and has not been checked against a real appliance yet, so a raw dump is what a wrong value is tracked down with.
 
 To see what the integration does, turn on debug logging:
 
@@ -54,22 +54,7 @@ logger:
 
 ## Development
 
-This repository follows [integration_blueprint](https://github.com/ludeeus/integration_blueprint). The code in `custom_components/gtw08` and the tests in `tests/gtw08` are generated, so fix bugs at their source:
-
-- [gtw08-modbus](https://github.com/AlCalzone/gtw08-modbus) is the device library. It is vendored as `custom_components/gtw08/gtw08_modbus`, so the integration needs no package from PyPI.
-- [ha-core-gtw08](https://github.com/AlCalzone/ha-core-gtw08) is the integration as it is meant for Home Assistant core.
-
-With both checked out next to this repository, rebuild and test:
-
-```bash
-scripts/setup
-scripts/vendor.py
-python3 -m pytest
-```
-
-`scripts/vendor.py` rewrites the library imports to relative ones, turns the manifest into a custom integration's, and resolves `strings.json` into `translations/en.json`. It keeps the version in the current manifest. The core integration targets core's `dev` branch, so the script renames the few things the released Home Assistant still calls differently, and records the test snapshots again against it. Review `git diff` after a run.
-
-`scripts/develop` starts a Home Assistant instance with the integration loaded, configured by `config/configuration.yaml`.
+See [CONTRIBUTING.md](CONTRIBUTING.md). The device library [gtw08-modbus](https://github.com/AlCalzone/gtw08-modbus) is vendored as `custom_components/gtw08/gtw08_modbus`, so the integration needs no package from PyPI.
 
 ## License
 

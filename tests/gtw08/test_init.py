@@ -2,28 +2,26 @@
 
 from unittest.mock import MagicMock, patch
 
-import pytest
 from freezegun.api import FrozenDateTimeFactory
+from modbus_connection import (
+    GatewayPathUnavailableError,
+    GatewayTargetError,
+    IllegalDataAddressError,
+    ModbusTimeoutError,
+)
+from modbus_connection.mock import MockModbusUnit
+import pytest
+from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.typing import WebSocketGenerator
+from syrupy.assertion import SnapshotAssertion
+
+from custom_components.gtw08.const import DOMAIN, SCAN_INTERVAL, SETTINGS_SCAN_INTERVAL
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.setup import async_setup_component
-from modbus_connection import (
-    GatewayPathUnavailableError,
-    GatewayTargetError,
-    ModbusTimeoutError,
-)
-from modbus_connection.mock import MockModbusUnit
-from pytest_homeassistant_custom_component.common import (
-    MockConfigEntry,
-    async_fire_time_changed,
-)
-from pytest_homeassistant_custom_component.typing import WebSocketGenerator
-from syrupy.assertion import SnapshotAssertion
-
-from custom_components.gtw08.const import DOMAIN, SCAN_INTERVAL
 
 from . import MOCK_ENTRY_DATA, SERIAL_NUMBER
 
@@ -99,6 +97,19 @@ async def test_setup_retries_without_boards(
 ) -> None:
     """Test a gateway that reports no board puts the entry into retry."""
     mock_unit.holding[128] = 0
+    mock_config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
+
+
+async def test_setup_retries_without_a_board_count(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_get_unit: MagicMock,
+    mock_unit: MockModbusUnit,
+) -> None:
+    """Test a gateway that has not read the board count yet puts the entry into retry."""
+    mock_unit.holding[128] = 0xFF
     mock_config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     assert mock_config_entry.state is ConfigEntryState.SETUP_RETRY
@@ -217,3 +228,124 @@ async def test_entry_without_serial_number(
     )
     assert device is not None
     assert device.serial_number is None
+
+
+async def test_reload_when_a_pending_block_answers(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_get_unit: MagicMock,
+    mock_unit: MockModbusUnit,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a block the gateway was still fetching gets its entities later."""
+    cop = "sensor.gtw_08_ehc_04_coefficient_of_performance"
+    mock_unit.fail_read(9230, GatewayTargetError())
+    mock_config_entry.add_to_hass(hass)
+    with patch("custom_components.gtw08.PLATFORMS", [Platform.SENSOR]):
+        await hass.config_entries.async_setup(mock_config_entry.entry_id)
+        await hass.async_block_till_done()
+        assert hass.states.get(cop) is None
+
+        mock_unit.fail_read(9230, None)
+        freezer.tick(SCAN_INTERVAL)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert hass.states.get(cop).state == "4.21"
+
+
+async def test_appliance_sensors_survive_a_failed_first_poll(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_get_unit: MagicMock,
+    mock_unit: MockModbusUnit,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a component that fails the first poll still gets its entities."""
+    flow = "sensor.gtw_08_ehc_04_flow_temperature"
+    mock_unit.fail_read(400, GatewayTargetError())
+    mock_config_entry.add_to_hass(hass)
+    with patch("custom_components.gtw08.PLATFORMS", [Platform.SENSOR]):
+        await hass.config_entries.async_setup(mock_config_entry.entry_id)
+        await hass.async_block_till_done()
+    assert hass.states.get(flow).state == STATE_UNAVAILABLE
+    assert hass.states.get("sensor.gtw_08_ehc_04_flue_gas_temperature") is None
+
+    mock_unit.fail_read(400, None)
+    freezer.tick(SCAN_INTERVAL)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert hass.states.get(flow).state == "35.12"
+
+
+async def test_no_reload_when_a_pending_block_turns_out_absent(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_get_unit: MagicMock,
+    mock_unit: MockModbusUnit,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a pending block the appliance lacks after all causes no reload."""
+    mock_unit.fail_read(9230, GatewayTargetError())
+    mock_config_entry.add_to_hass(hass)
+    with patch("custom_components.gtw08.PLATFORMS", [Platform.SENSOR]):
+        await hass.config_entries.async_setup(mock_config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    mock_unit.fail_read(9230, IllegalDataAddressError())
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        freezer.tick(SCAN_INTERVAL)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    assert not mock_config_entry.runtime_data.device.pending_blocks
+    reload.assert_not_called()
+
+
+@pytest.mark.parametrize("platforms", [[Platform.BINARY_SENSOR, Platform.SELECT]])
+async def test_a_settings_failure_takes_only_settings_entities(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    mock_unit: MockModbusUnit,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a failing remote control block leaves the readings available."""
+    mock_unit.fail_read(256, GatewayTargetError())
+    freezer.tick(SETTINGS_SCAN_INTERVAL)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert (
+        hass.states.get("binary_sensor.gtw_08_ehc_04_remote_control").state
+        == STATE_UNAVAILABLE
+    )
+    assert (
+        hass.states.get("select.gtw_08_ehc_04_zone_2_operating_mode").state == "manual"
+    )
+    assert hass.states.get("binary_sensor.gtw_08_ehc_04_heat_pump").state == "on"
+
+
+async def test_a_grown_entry_reloads_once(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_get_unit: MagicMock,
+    mock_unit: MockModbusUnit,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test two refreshes after a pending block answers schedule one reload."""
+    mock_unit.fail_read(9230, GatewayTargetError())
+    mock_config_entry.add_to_hass(hass)
+    with patch("custom_components.gtw08.PLATFORMS", [Platform.SENSOR]):
+        await hass.config_entries.async_setup(mock_config_entry.entry_id)
+        await hass.async_block_till_done()
+    mock_unit.fail_read(9230, None)
+
+    with patch.object(hass.config_entries, "async_schedule_reload") as reload:
+        for _ in range(2):
+            freezer.tick(SCAN_INTERVAL)
+            async_fire_time_changed(hass)
+            await hass.async_block_till_done()
+
+    reload.assert_called_once_with(mock_config_entry.entry_id)

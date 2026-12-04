@@ -4,15 +4,45 @@ from collections.abc import Awaitable
 from dataclasses import dataclass
 from typing import override
 
-from homeassistant.exceptions import HomeAssistantError
+from modbus_connection import ModbusError
+
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
-from modbus_connection import ModbusError
 
 from .const import DOMAIN
 from .coordinator import Gtw08DataUpdateCoordinator, Gtw08RuntimeData, device_identifier
-from .gtw08_modbus import Gtw08Appliance, Zone
+from .gtw08_modbus import BoardCategory, Gtw08Appliance, InvalidValueError, Zone
+
+KIND_BURNER = "burner"
+KIND_HEAT_PUMP = "heat_pump"
+
+_KINDS = {
+    BoardCategory.CU_GH: KIND_BURNER,
+    BoardCategory.CU_OH: KIND_BURNER,
+    BoardCategory.EHC: KIND_HEAT_PUMP,
+}
+
+
+def appliance_kinds(device: Gtw08Appliance) -> set[str]:
+    """Whether the appliance has a burner, a heat pump, or both.
+
+    An appliance whose boards say neither gets every sensor.
+    """
+    kinds = set()
+    for board in device.board_list:
+        if board.device_type is None:
+            continue
+        try:
+            category = BoardCategory(board.device_type >> 8)
+        except ValueError:
+            continue
+        if (kind := _KINDS.get(category)) is not None:
+            kinds.add(kind)
+    if device.heat_pump is not None:
+        kinds.add(KIND_HEAT_PUMP)
+    return kinds or {KIND_BURNER, KIND_HEAT_PUMP}
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -21,6 +51,7 @@ class Gtw08EntityDescription(EntityDescription):
 
     component: str  # attribute name on Gtw08Appliance, e.g. 'appliance'
     zone: int | None = None  # None keeps the entity on the appliance
+    kind: str | None = None  # KIND_BURNER or KIND_HEAT_PUMP for what only one has
 
 
 def zone_identifier(base: str, number: int) -> str:
@@ -49,6 +80,7 @@ class Gtw08Entity(CoordinatorEntity[Gtw08DataUpdateCoordinator]):
         self.entity_description = entity_description
         base = device_identifier(self.coordinator.config_entry)
         self._attr_unique_id = f"{base}_{entity_description.key}"
+        self._runtime_data = runtime_data
         self._attr_device_info = self._device_info(runtime_data, base)
 
     def _device_info(
@@ -76,6 +108,12 @@ class Gtw08Entity(CoordinatorEntity[Gtw08DataUpdateCoordinator]):
         """Run a write on the appliance, then refresh what it changed."""
         try:
             await write
+        except InvalidValueError as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="invalid_value",
+                translation_placeholders={"error": str(err)},
+            ) from err
         except ModbusError as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
@@ -83,3 +121,12 @@ class Gtw08Entity(CoordinatorEntity[Gtw08DataUpdateCoordinator]):
                 translation_placeholders={"error": str(err) or type(err).__name__},
             ) from err
         await self.coordinator.async_request_refresh()
+        if self.entity_description.zone is not None:
+            # Zone readings and settings show the same mode, from two
+            # coordinators.
+            for coordinator in (
+                self._runtime_data.readings,
+                self._runtime_data.settings,
+            ):
+                if coordinator is not self.coordinator:
+                    await coordinator.async_request_refresh()

@@ -1,6 +1,5 @@
 """Tests for the GTW-08 integration."""
 
-from homeassistant.const import CONF_DEVICE, CONF_TYPE
 from modbus_connection.mock import MockModbusUnit
 
 from custom_components.gtw08.const import (
@@ -9,6 +8,7 @@ from custom_components.gtw08.const import (
     CONF_UNIT_ID,
     TYPE_SERIAL,
 )
+from homeassistant.const import CONF_DEVICE, CONF_TYPE
 
 MOCK_ENTRY_DATA = {
     CONF_TYPE: TYPE_SERIAL,

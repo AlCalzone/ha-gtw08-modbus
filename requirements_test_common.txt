@@ -1,0 +1,2 @@
+# Test requirements shared by every Home Assistant version under test
+pytest-cov==7.1.0

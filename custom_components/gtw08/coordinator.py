@@ -1,20 +1,27 @@
 """Data update coordinator for appliances behind a GTW-08 gateway."""
 
-import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import timedelta
+import logging
 from typing import override
+
+from modbus_connection import ModbusError
+from propcache.api import cached_property
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
-from modbus_connection import ModbusError
-from propcache.api import cached_property
 
 from .const import DOMAIN
-from .gtw08_modbus import Gtw08Appliance, NoApplianceError, UpdateReport
+from .gtw08_modbus import (
+    GatewayNotReadyError,
+    Gtw08Appliance,
+    Gtw08Error,
+    NoApplianceError,
+    UpdateReport,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -67,7 +74,12 @@ class Gtw08DataUpdateCoordinator(DataUpdateCoordinator[UpdateReport]):
                 translation_domain=DOMAIN,
                 translation_key="no_appliance",
             ) from err
-        except ModbusError as err:
+        except GatewayNotReadyError as err:
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="gateway_not_ready",
+            ) from err
+        except (Gtw08Error, ModbusError) as err:
             raise UpdateFailed(
                 translation_domain=DOMAIN,
                 translation_key="modbus_error",

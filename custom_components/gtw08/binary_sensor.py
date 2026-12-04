@@ -15,8 +15,20 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import Gtw08ConfigEntry
-from .entity import Gtw08Entity, Gtw08EntityDescription, zone_of
-from .gtw08_modbus import GeneratorStatus, Gtw08Appliance, HydraulicStatus
+from .entity import (
+    KIND_BURNER,
+    KIND_HEAT_PUMP,
+    Gtw08Entity,
+    Gtw08EntityDescription,
+    appliance_kinds,
+    zone_of,
+)
+from .gtw08_modbus import (
+    GeneratorStatus,
+    Gtw08Appliance,
+    HydraulicStatus,
+    RemoteControlMode,
+)
 
 PARALLEL_UPDATES = 0
 
@@ -35,12 +47,21 @@ def _has(flags: IntFlag | None, flag: IntFlag) -> bool | None:
     return None if flags is None else flag in flags
 
 
+def _remote_control_active(device: Gtw08Appliance) -> bool | None:
+    """Whether the gateway has taken over the heat demand from the zones."""
+    control = device.system_control
+    if control is None or control.mode is None:
+        return None
+    return control.mode is not RemoteControlMode.MONITORING_ONLY
+
+
 def _generator(
     key: str,
     flag: GeneratorStatus,
     device_class: BinarySensorDeviceClass | None = None,
     *,
     enabled: bool = True,
+    kind: str | None = None,
 ) -> Gtw08BinarySensorDescription:
     """A bit of register 279."""
     return Gtw08BinarySensorDescription(
@@ -49,6 +70,7 @@ def _generator(
         component="system_status",
         device_class=device_class,
         entity_registry_enabled_default=enabled,
+        kind=kind,
         value_fn=lambda device: _has(device.system_status.generator_status, flag),
     )
 
@@ -59,6 +81,7 @@ def _hydraulic(
     device_class: BinarySensorDeviceClass | None = None,
     *,
     enabled: bool = True,
+    kind: str | None = None,
 ) -> Gtw08BinarySensorDescription:
     """A bit of register 280."""
     return Gtw08BinarySensorDescription(
@@ -67,14 +90,18 @@ def _hydraulic(
         component="system_status",
         device_class=device_class,
         entity_registry_enabled_default=enabled,
+        kind=kind,
         value_fn=lambda device: _has(device.system_status.hydraulic_status, flag),
     )
 
 
 APPLIANCE_BINARY_SENSORS: tuple[Gtw08BinarySensorDescription, ...] = (
-    _generator("flame", GeneratorStatus.FLAME_ON, enabled=False),
+    _generator("flame", GeneratorStatus.FLAME_ON, kind=KIND_BURNER),
     _generator(
-        "heat_pump", GeneratorStatus.HEAT_PUMP_ON, BinarySensorDeviceClass.RUNNING
+        "heat_pump",
+        GeneratorStatus.HEAT_PUMP_ON,
+        BinarySensorDeviceClass.RUNNING,
+        kind=KIND_HEAT_PUMP,
     ),
     _generator(
         "backup_1",
@@ -105,13 +132,19 @@ APPLIANCE_BINARY_SENSORS: tuple[Gtw08BinarySensorDescription, ...] = (
     _hydraulic("pump", HydraulicStatus.PUMP_ON, BinarySensorDeviceClass.RUNNING),
     _hydraulic("dhw_active", HydraulicStatus.DHW_ACTIVE),
     _hydraulic("ch_active", HydraulicStatus.CH_ACTIVE),
-    _hydraulic("cooling_active", HydraulicStatus.COOLING_ACTIVE),
+    _hydraulic("cooling_active", HydraulicStatus.COOLING_ACTIVE, kind=KIND_HEAT_PUMP),
     Gtw08BinarySensorDescription(
         key="service_required",
         translation_key="service_required",
         component="service",
         device_class=BinarySensorDeviceClass.PROBLEM,
         value_fn=lambda device: device.service.service_required,
+    ),
+    Gtw08BinarySensorDescription(
+        key="remote_control",
+        translation_key="remote_control",
+        component="system_control",
+        value_fn=_remote_control_active,
     ),
     Gtw08BinarySensorDescription(
         key="error",
@@ -146,10 +179,12 @@ async def async_setup_entry(
     """Set up the GTW-08 binary sensor platform."""
     runtime_data = entry.runtime_data
     served = runtime_data.served_components
+    kinds = appliance_kinds(runtime_data.device)
     descriptions = [
         description
         for description in APPLIANCE_BINARY_SENSORS
         if description.component in served
+        and (description.kind is None or description.kind in kinds)
     ]
     descriptions.extend(
         description

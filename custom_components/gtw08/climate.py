@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Any, override
 
 from homeassistant.components.climate import (
+    ATTR_HVAC_MODE,
     ClimateEntity,
     ClimateEntityDescription,
     ClimateEntityFeature,
@@ -12,11 +13,13 @@ from homeassistant.components.climate import (
 )
 from homeassistant.const import ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from .const import DOMAIN
 from .coordinator import Gtw08ConfigEntry, Gtw08RuntimeData
 from .entity import Gtw08Entity, Gtw08EntityDescription, zone_of
-from .gtw08_modbus import Zone, ZoneMode
+from .gtw08_modbus import HydraulicStatus, Zone, ZoneMode
 
 PARALLEL_UPDATES = 1
 
@@ -82,7 +85,7 @@ class Gtw08Climate(Gtw08Entity, ClimateEntity):
         | ClimateEntityFeature.TURN_OFF
     )
     _attr_target_temperature_step = 0.5
-    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
 
     def __init__(
         self,
@@ -112,11 +115,16 @@ class Gtw08Climate(Gtw08Entity, ClimateEntity):
             return HVACAction.OFF
         if zone.pump_running is None:
             return None
-        return HVACAction.HEATING if zone.pump_running else HVACAction.IDLE
+        if not zone.pump_running:
+            return HVACAction.IDLE
+        hydraulics = self.coordinator.device.system_status.hydraulic_status
+        if hydraulics is not None and HydraulicStatus.COOLING_ACTIVE in hydraulics:
+            return HVACAction.COOLING
+        return HVACAction.HEATING
 
     @property
     @override
-    def target_temperature(self) -> float | None:
+    def native_target_temperature(self) -> float | None:
         return self._zone.room_setpoint
 
     @override
@@ -125,12 +133,27 @@ class Gtw08Climate(Gtw08Entity, ClimateEntity):
 
     @override
     async def async_set_temperature(self, **kwargs: Any) -> None:
-        """Hold the temperature, switching a scheduled zone to manual."""
+        """Set the manual temperature and the mode passed along with it.
+
+        Without a mode, a scheduled zone switches to manual so it holds the
+        new temperature, and a zone that is off stays off.
+        """
+        hvac_mode = kwargs.get(ATTR_HVAC_MODE)
+        # Check the mode before writing, so a refused call writes nothing.
+        # The manual temperature has no effect on a scheduled zone.
+        if hvac_mode is not None and hvac_mode not in (HVACMode.HEAT, HVACMode.OFF):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="temperature_mode_unsupported",
+                translation_placeholders={"hvac_mode": str(hvac_mode)},
+            )
         zone = self._zone
         await self._async_write(
             zone.async_write_room_setpoint(kwargs[ATTR_TEMPERATURE])
         )
-        if zone.mode is not ZoneMode.MANUAL:
+        if hvac_mode is not None:
+            await self._async_write(zone.async_write_mode(ZONE_MODES[hvac_mode]))
+        elif zone.mode in (ZoneMode.SCHEDULING, ZoneMode.TEMPORARY):
             await self._async_write(zone.async_write_mode(ZoneMode.MANUAL))
 
     @override
