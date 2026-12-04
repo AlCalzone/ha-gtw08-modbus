@@ -1,0 +1,21 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: ["github>AlCalzone/renovate-config"],
+  packageRules: [
+    {
+      // requirements_test_min.txt pins the minimum Home Assistant version in
+      // hacs.json and the modbus, usb and hassio requirements of that release.
+      // Raise it together with hacs.json.
+      matchFileNames: ["requirements_test_min.txt"],
+      enabled: false,
+    },
+    {
+      // The other pins in requirements_test.txt must match the modbus, usb and
+      // hassio manifests of the Home Assistant release that pytest-homeassistant
+      // pins. Update them by hand in the pytest-homeassistant PR.
+      matchFileNames: ["requirements_test.txt"],
+      matchPackageNames: ["!pytest-homeassistant"],
+      enabled: false,
+    },
+  ],
+}
