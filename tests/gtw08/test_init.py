@@ -210,6 +210,35 @@ async def test_remove_stale_zone(
         assert response["success"] is removable
 
 
+async def test_no_zone_removal_while_unloaded(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    device_registry: dr.DeviceRegistry,
+    hass_ws_client: WebSocketGenerator,
+) -> None:
+    """Test no zone can be removed while the entry is unloaded."""
+    appliance = device_registry.async_get_device_by_identifier(
+        (DOMAIN, str(SERIAL_NUMBER)), init_integration.entry_id
+    )
+    assert appliance is not None
+    stale = device_registry.async_get_or_create_child(
+        config_entry_id=init_integration.entry_id,
+        identifiers={(DOMAIN, f"{SERIAL_NUMBER}_zone_9")},
+        parent_device_id=appliance.id,
+    )
+    assert await hass.config_entries.async_unload(init_integration.entry_id)
+    assert await async_setup_component(hass, "config", {})
+    client = await hass_ws_client(hass)
+
+    await client.send_json_auto_id(
+        {"type": "config/device_registry/remove", "device_id": stale.id}
+    )
+    response = await client.receive_json()
+    assert response["success"] is False
+    assert response["error"]["code"] == "home_assistant_error"
+    assert device_registry.async_get(stale.id) is not None
+
+
 async def test_entry_without_serial_number(
     hass: HomeAssistant,
     mock_get_unit: MagicMock,

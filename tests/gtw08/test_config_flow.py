@@ -1,7 +1,7 @@
 """Tests for the GTW-08 config flow."""
 
 from typing import Any
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, PropertyMock, patch
 
 from modbus_connection import (
     GatewayPathUnavailableError,
@@ -435,3 +435,15 @@ async def test_reconfigure_onto_another_entrys_link(
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
+
+
+@pytest.mark.usefixtures("mock_setup_entry", "mock_temporary_unit")
+async def test_user_flow_without_a_model(hass: HomeAssistant) -> None:
+    """Test the entry is named after the gateway when the main board has no model."""
+    flow_id = await _start(hass, TYPE_SERIAL)
+    with patch.object(
+        Gtw08Appliance, "model", new_callable=PropertyMock, return_value=None
+    ):
+        result = await hass.config_entries.flow.async_configure(flow_id, SERIAL_INPUT)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["title"] == "GTW-08"

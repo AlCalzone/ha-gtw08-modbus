@@ -244,3 +244,21 @@ async def test_set_temperature_keeps_an_off_zone_off(
     )
     assert mock_unit.holding[1688] == 210
     assert mock_unit.holding[1673] == 2
+
+
+@pytest.mark.usefixtures("init_integration")
+async def test_action_without_a_pump_reading(
+    hass: HomeAssistant,
+    mock_unit: MockModbusUnit,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test the action is unknown while the zone pump has no reading."""
+    mock_unit.holding[1110] = 0xFF
+    freezer.tick(SCAN_INTERVAL)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    state = hass.states.get(ZONE_1)
+    assert state is not None
+    assert state.state == HVACMode.AUTO
+    assert "hvac_action" not in state.attributes
