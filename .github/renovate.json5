@@ -10,10 +10,12 @@
       enabled: false,
     },
     {
-      // requirements_test.txt pins the latest Home Assistant release and the
-      // requirements of its modbus, usb and hassio integrations. Bump them in one PR.
+      // The other pins in requirements_test.txt must match the modbus, usb and
+      // hassio manifests of the Home Assistant release that pytest-homeassistant
+      // pins. Update them by hand in the pytest-homeassistant PR.
       matchFileNames: ["requirements_test.txt"],
-      groupName: "Home Assistant test environment",
+      matchPackageNames: ["!pytest-homeassistant"],
+      enabled: false,
     },
   ],
 }
