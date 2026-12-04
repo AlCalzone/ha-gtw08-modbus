@@ -94,15 +94,16 @@ The appliance has these sensors. The flue gas temperature is only created for an
 - **Outdoor temperature**, **Flow temperature**, **Return temperature**, **Flue gas temperature**, **Heat pump flow temperature**, **Heat pump return temperature** and **Hot water flow setpoint**.
 - **Water pressure** of the primary circuit.
 - **Status** and **Sub status**: what the appliance does, as its display shows it under AM012 and AM014.
-- **Relative power**, **Heat output** and **Pump speed**.
+- **Relative power**, **Heat output** and **Pump speed**. **System power request** is disabled by default.
 - **Season**: winter, frost protection, summer neutral band or summer.
 - **Coefficient of performance**, on heat pumps.
 - **Energy consumed** and **Heat delivered**, in total and split by heating, hot water, cooling and backup.
-- **Starts**, **Operating hours**, **Hours since service** and **Service notification**, as diagnostic sensors. The backup stage counters are disabled by default.
+- **Starts**, **Operating hours**, **Hours since service** and **Service notification**, as diagnostic sensors.
+- **Hours on mains power**, **Operating hours since service**, **Starts since service** and the backup stage counters, as diagnostic sensors disabled by default.
 - **Board error code** and **Board error type** for each control board, as diagnostic sensors. The error code is `0` while the board reports no error.
 - **Cascade flow temperature**, **Cascade return temperature**, **Cascade state**, **Cascade producers** and **Cascade requested power**, when the appliance is part of a cascade.
 
-Each zone has **Flow temperature**, **Flow temperature setpoint**, **Activity** and **Operating mode** sensors. A hot water zone shows **Hot water temperature** in place of the flow temperature. A heating zone also has a **Room temperature setpoint** sensor.
+Each zone has **Flow temperature**, **Flow temperature setpoint**, **Activity** and **Operating mode** sensors. A hot water zone shows **Hot water temperature** in place of the flow temperature. A heating zone also has a **Room temperature setpoint** sensor. The **Pump operating hours** and **Pump starts** sensors of each zone are disabled by default.
 
 ### Binary sensors
 
@@ -149,8 +150,8 @@ The `gtw08.request_heat_demand` action takes over the heat demand. It sets the m
 | `config_entry_id` | no | The gateway to control. |
 | `mode` | no | `power`, `temperature` or `temperature_and_power`. |
 | `heat_demand` | no | `heating`, `cooling` or `standby`. Standby switches the system off. |
-| `power` | yes | The power in percent, from the system's minimum (0) to its maximum (100). Needed for the power modes, unless the demand is standby. |
-| `temperature` | yes | The flow temperature in °C. Needed for the temperature modes, unless the demand is standby. |
+| `power` | yes | The power in whole percent, from the system's minimum (0) to its maximum (100). Needed for the power modes, unless the demand is standby. |
+| `temperature` | yes | The flow temperature in °C, from 0 to 90. Needed for the temperature modes, unless the demand is standby. |
 
 ### Stop remote control
 
@@ -240,7 +241,9 @@ The gateway answers, but sees no control board on its L-Bus. Check the L-Bus cab
 
 ### Some entities are unavailable right after setup
 
-The gateway reads a value from the appliance the first time it is asked for it, and answers "not yet read" until then. The entities fill in after the next poll.
+The gateway reads a value from the appliance the first time it is asked for it, and answers "not yet read" until then. Most entities fill in after the next poll.
+
+A block or zone that still answers "not yet read" after setup is asked for less and less often, down to every 32nd poll, which is about every 16 minutes. The integration reloads as soon as it answers, and its entities appear then.
 
 ### Reporting problems
 
