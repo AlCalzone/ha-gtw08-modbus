@@ -1,5 +1,4 @@
 {
-    "name": "GTW-08 Modbus gateway",
-    "homeassistant": "2026.10.0",
-    "hacs": "2.0.5"
+  "name": "GTW-08 Modbus gateway",
+  "homeassistant": "2026.11.0"
 }

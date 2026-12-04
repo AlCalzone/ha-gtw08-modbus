@@ -2,10 +2,11 @@
 
 from typing import Any
 
+from modbus_connection import ModbusError
+
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_DEVICE, CONF_HOST
 from homeassistant.core import HomeAssistant
-from modbus_connection import ModbusError
 
 from .coordinator import Gtw08ConfigEntry
 

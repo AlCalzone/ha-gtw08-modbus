@@ -4,14 +4,14 @@ from collections.abc import AsyncIterator, Generator
 from contextlib import asynccontextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
-import pytest
-from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
 from modbus_connection import ModbusSerialParams, ModbusTcpParams
 from modbus_connection.mock import MockModbusConnection, MockModbusUnit
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+import pytest
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.gtw08.const import DOMAIN
+from homeassistant.const import Platform
+from homeassistant.core import HomeAssistant
 
 from . import MOCK_ENTRY_DATA, MOCK_TITLE, SERIAL_NUMBER, seed_appliance
 
@@ -28,9 +28,12 @@ def mock_setup_entry() -> Generator[AsyncMock]:
 
 
 @pytest.fixture(autouse=True)
-def no_detect_delay() -> Generator[None]:
-    """Retry detection without waiting."""
-    with patch("custom_components.gtw08.gtw08_modbus.device.DETECT_RETRY_DELAY", 0):
+def no_retry_delay() -> Generator[None]:
+    """Let the library ask again without waiting."""
+    with (
+        patch("custom_components.gtw08.RETRY_DELAY", 0),
+        patch("custom_components.gtw08.config_flow.RETRY_DELAY", 0),
+    ):
         yield
 
 
@@ -75,7 +78,7 @@ def mock_get_unit(mock_connection: MockModbusConnection) -> Generator[MagicMock]
 def mock_temporary_unit(
     mock_connection: MockModbusConnection,
 ) -> Generator[MagicMock]:
-    """Hand out units on the mock connection when the config flow probes."""
+    """Hand out units on the mock connection for the config flow and removal."""
 
     @asynccontextmanager
     async def _get_temporary_unit(
@@ -85,10 +88,16 @@ def mock_temporary_unit(
     ) -> AsyncIterator[MockModbusUnit]:
         yield mock_connection.for_unit(unit_id)
 
-    with patch(
-        "custom_components.gtw08.config_flow.async_get_temporary_unit",
-        side_effect=_get_temporary_unit,
-    ) as mock_temporary_unit:
+    with (
+        patch(
+            "custom_components.gtw08.config_flow.async_get_temporary_unit",
+            side_effect=_get_temporary_unit,
+        ) as mock_temporary_unit,
+        patch(
+            "custom_components.gtw08.async_get_temporary_unit",
+            side_effect=_get_temporary_unit,
+        ),
+    ):
         yield mock_temporary_unit
 
 

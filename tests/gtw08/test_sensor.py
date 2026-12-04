@@ -2,13 +2,10 @@
 
 from unittest.mock import MagicMock, patch
 
-import pytest
 from freezegun.api import FrozenDateTimeFactory
-from homeassistant.const import STATE_UNKNOWN, Platform
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
 from modbus_connection.mock import MockModbusUnit
-from pytest_homeassistant_custom_component.common import (
+import pytest
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_fire_time_changed,
     snapshot_platform,
@@ -16,6 +13,9 @@ from pytest_homeassistant_custom_component.common import (
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.gtw08.const import SCAN_INTERVAL
+from homeassistant.const import STATE_UNKNOWN, Platform
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 
 PREFIX = "sensor.gtw_08_ehc_04"
 
@@ -52,6 +52,7 @@ async def test_board_error(
     assert hass.states.get(f"{PREFIX}_board_1_ehc_04_error_code").state == "531"
     assert hass.states.get(f"{PREFIX}_board_1_ehc_04_error_type").state == "warning"
     assert hass.states.get(f"{PREFIX}_board_2_scb_04_error_code").state == STATE_UNKNOWN
+    assert hass.states.get(f"{PREFIX}_board_2_scb_04_error_type").state == STATE_UNKNOWN
 
 
 async def test_cascade(
@@ -71,3 +72,28 @@ async def test_cascade(
     assert hass.states.get(f"{PREFIX}_cascade_return_temperature").state == "50.2"
     assert hass.states.get(f"{PREFIX}_cascade_state").state == "generator_ch"
     assert hass.states.get(f"{PREFIX}_cascade_requested_power").state == "24.5"
+
+
+@pytest.mark.parametrize(
+    ("words", "expected"),
+    [
+        pytest.param([531, 0], "locking", id="locking"),
+        pytest.param([531, 0xFF], STATE_UNKNOWN, id="type_unknown"),
+        pytest.param([0xFFFF, 0], "none", id="no_error"),
+    ],
+)
+@pytest.mark.usefixtures("init_integration")
+async def test_board_error_type(
+    hass: HomeAssistant,
+    mock_unit: MockModbusUnit,
+    freezer: FrozenDateTimeFactory,
+    words: list[int],
+    expected: str,
+) -> None:
+    """Test a locking error shows as locking, and an unknown type as unknown."""
+    mock_unit.holding[532] = [*words, 0xFFFF, 0]
+    freezer.tick(SCAN_INTERVAL)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    assert hass.states.get(f"{PREFIX}_board_1_ehc_04_error_type").state == expected
