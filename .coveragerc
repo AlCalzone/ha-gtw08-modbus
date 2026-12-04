@@ -1,0 +1,3 @@
+[run]
+# The library has its own tests in its repository
+omit = custom_components/gtw08/gtw08_modbus/*

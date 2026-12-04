@@ -59,3 +59,6 @@ jobs:
       - name: Check the types
         run: python3 -m mypy custom_components scripts
 
+
+      - name: Check quality_scale.yaml
+        run: python3 scripts/check_quality_scale.py

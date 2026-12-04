@@ -8,7 +8,7 @@ rules:
   config-flow: done
   dependency-transparency:
     status: todo
-    comment: gtw08-modbus is not released on PyPI yet.
+    comment: The gtw08-modbus library is vendored until it is released on PyPI.
   docs-actions: done
   docs-conditions:
     status: exempt

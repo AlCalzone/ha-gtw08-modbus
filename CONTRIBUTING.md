@@ -1,25 +1,6 @@
-# Contribution guidelines
+# Contributing
 
-Contributing to this project should be as easy and transparent as possible, whether it's:
-
-- Reporting a bug
-- Discussing the current state of the code
-- Submitting a fix
-- Proposing new features
-
-## Github is used for everything
-
-Github is used to host code, to track issues and feature requests, as well as accept pull requests.
-
-Pull requests are the best way to propose changes to the codebase.
-
-1. Fork the repo and create your branch from `main`.
-2. If you've changed something, update the documentation.
-3. Make sure your code lints (using `scripts/lint`).
-4. Test your contribution with `python3 -m pytest`.
-5. Issue that pull request!
-
-## Where the code lives
+Bug reports, fixes and new features are welcome. Open an [issue](../../issues/new/choose) first for anything bigger than a small fix.
 
 The integration lives in `custom_components/gtw08` and its tests in `tests/gtw08`. The device library in `custom_components/gtw08/gtw08_modbus` is a copy of [gtw08-modbus](https://github.com/AlCalzone/gtw08-modbus). Fix register handling there, then copy it in again:
 
@@ -27,43 +8,64 @@ The integration lives in `custom_components/gtw08` and its tests in `tests/gtw08
 python3 scripts/vendor.py --library ../gtw08-modbus
 ```
 
-## Any contributions you make will be under the Apache License 2.0
+Changes are held to the review standard of Home Assistant core. Read [docs/review-checklist.md](docs/review-checklist.md) before you open a pull request, and update `custom_components/gtw08/quality_scale.yaml` when a change completes a rule. Mark a rule `done` only once the code and the tests fully cover it.
 
-In short, when you submit code changes, your submissions are understood to be under the same [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0) that covers the project. Feel free to contact the maintainers if that's a concern.
+## Setup
 
-## Report bugs using Github's [issues](../../issues)
+You need Python 3.14. Create a virtual environment and install the requirements:
 
-GitHub issues are used to track public bugs.
-Report a bug by [opening a new issue](../../issues/new/choose); it's that easy!
+```bash
+python3.14 -m venv .venv
+source .venv/bin/activate
+scripts/setup
+```
 
-## Write bug reports with detail, background, and sample code
+The dev container in `.devcontainer.json` runs `scripts/setup` for you.
 
-**Great Bug Reports** tend to have:
+## Run the tests
 
-- A quick summary and/or background
-- Steps to reproduce
-  - Be specific!
-  - Give sample code if you can.
-- What you expected would happen
-- What actually happens
-- Notes (possibly including why you think this might be happening, or stuff you tried that didn't work)
+```bash
+python3 -m pytest --cov=custom_components.gtw08 --cov-report=term-missing --cov-fail-under=100
+```
 
-People *love* thorough bug reports. I'm not even kidding.
+CI requires 100 % coverage of the integration. The vendored library is left out, because its own repository tests it. CI runs the tests twice:
 
-## Use a Consistent Coding Style
+- against the minimum Home Assistant version in `hacs.json`, with `requirements_test_min.txt`;
+- against the latest release, with `requirements_test.txt`.
 
-Use [ruff](https://docs.astral.sh/ruff/) (`scripts/lint`) to make sure the code follows the style.
+To try the minimum version locally, install `requirements_test_min.txt` into a second virtual environment.
 
-## Test your code modification
+After a change to an entity or a device, update the snapshots and review the diff:
 
-This custom component is based on [integration_blueprint template](https://github.com/ludeeus/integration_blueprint).
+```bash
+python3 -m pytest --snapshot-update
+```
 
-It comes with development environment in a container, easy to launch
-if you use Visual Studio Code. With this container you will have a stand alone
-Home Assistant instance running and already configured with the included
-[`configuration.yaml`](./config/configuration.yaml)
-file.
+## Lint
+
+```bash
+scripts/lint
+```
+
+It formats and fixes the code with ruff, then runs:
+
+- `mypy custom_components scripts` in strict mode;
+- `scripts/check_quality_scale.py`, which checks `quality_scale.yaml` against the rules of Home Assistant's quality scale.
+
+There is no `strings.json`. Edit `translations/en.json` directly and write every string in full, because custom integrations can't use `[%key:...%]` references.
+
+## Run Home Assistant
+
+```bash
+scripts/develop
+```
+
+It starts Home Assistant on port 8123 with a configuration in `config/` and the integration loaded from this repository.
+
+## Pull requests
+
+Keep one feature per pull request, and put a dependency bump in its own pull request. CI runs hassfest, the HACS validation, the tests, ruff, mypy and the quality scale check. All of them have to pass.
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under its Apache License 2.0.
+By contributing, you agree that your contributions are licensed under the [Apache License 2.0](LICENSE).
