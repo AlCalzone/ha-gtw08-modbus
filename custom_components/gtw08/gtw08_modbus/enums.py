@@ -282,7 +282,8 @@ class ErrorType(IntEnum):
 class ZoneFunction(IntEnum):
     """Registers 641, 1153, ... (display code CP02X): what a zone heats.
 
-    The manual lists the names without their values. These follow its order.
+    The values come from the GTW-08 register map. ``OCCUPIED`` is listed only
+    in the configuration manual.
     """
 
     DISABLED = 0
@@ -299,6 +300,8 @@ class ZoneFunction(IntEnum):
     DHW_INTERNAL_TANK = 11
     DHW_COMMERCIAL_TANK = 12
     OCCUPIED = 13
+    DHW_PRIMARY = 254
+    """The hot water tank the main control board heats itself."""
 
     @property
     def is_dhw(self) -> bool:
@@ -318,6 +321,7 @@ _DHW_FUNCTIONS = frozenset(
         ZoneFunction.DHW_LAYERED,
         ZoneFunction.DHW_INTERNAL_TANK,
         ZoneFunction.DHW_COMMERCIAL_TANK,
+        ZoneFunction.DHW_PRIMARY,
     }
 )
 _ROOM_HEATING_FUNCTIONS = frozenset(
@@ -328,6 +332,20 @@ _ROOM_HEATING_FUNCTIONS = frozenset(
         ZoneFunction.FAN_CONVECTOR,
     }
 )
+
+
+class ZoneType(IntEnum):
+    """Registers 640, 1152, ...: the kind of demand a zone makes."""
+
+    NOT_PRESENT = 0
+    CH_ONLY = 1
+    """Central heating."""
+    CH_AND_COOLING = 2
+    DHW = 3
+    PROCESS_HEAT = 4
+    SWIMMING_POOL = 5
+    OTHER = 254
+    """For example a time program."""
 
 
 class ZoneMode(IntEnum):
@@ -341,6 +359,8 @@ class ZoneMode(IntEnum):
     """Frost protection only."""
     TEMPORARY = 3
     """A temporary override of the time program. Read only."""
+    HOLIDAY = 4
+    """The holiday program. Read only."""
 
 
 class ZoneActivity(IntEnum):
