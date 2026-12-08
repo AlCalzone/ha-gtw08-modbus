@@ -139,7 +139,7 @@ async def test_entities_follow_their_component(
     mock_unit.fail_read(1100, GatewayTargetError())
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
 
     assert hass.states.get(ZONE_1_FLOW).state == STATE_UNAVAILABLE
     assert hass.states.get(OUTDOOR).state == "-3.5"
@@ -148,7 +148,7 @@ async def test_entities_follow_their_component(
     mock_unit.fail_read(1100, None)
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
 
     assert hass.states.get(ZONE_1_FLOW).state == "34.8"
     assert "zones is available again" in caplog.text
@@ -172,7 +172,7 @@ async def test_everything_unavailable_when_nothing_answers(
     mock_unit.fail_requests(error)
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(OUTDOOR).state == STATE_UNAVAILABLE
 
 
@@ -380,7 +380,7 @@ async def test_a_settings_failure_takes_only_settings_entities(
     mock_unit.fail_read(256, GatewayTargetError())
     freezer.tick(SETTINGS_SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
 
     assert (
         hass.states.get("binary_sensor.gtw_08_ehc_04_remote_control").state
