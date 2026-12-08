@@ -173,6 +173,9 @@ APPLIANCE_SENSORS: tuple[Gtw08SensorDescription, ...] = (
         "return_temperature",
         "appliance",
         lambda device: device.appliance.return_temperature,
+        # An EHC-16 heat pump sends a constant 0 here. The heat pump return
+        # temperature has the real value.
+        kind=KIND_BURNER,
     ),
     _temperature(
         "flue_gas_temperature",
