@@ -284,6 +284,42 @@ async def test_reload_when_a_pending_block_answers(
     assert hass.states.get(cop).state == "4.21"
 
 
+async def test_reload_when_a_zone_name_arrives(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_get_unit: MagicMock,
+    mock_unit: MockModbusUnit,
+    device_registry: dr.DeviceRegistry,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a zone name the gateway was still fetching renames the zone device."""
+    climate = "climate.gtw_08_ehc_04_zone_3"
+    mock_unit.fail_read(1664, GatewayTargetError())
+    mock_config_entry.add_to_hass(hass)
+    with patch("custom_components.gtw08.PLATFORMS", [Platform.CLIMATE]):
+        await hass.config_entries.async_setup(mock_config_entry.entry_id)
+        await hass.async_block_till_done()
+        assert hass.states.get(climate) is not None
+        assert _zone_3_name(device_registry, mock_config_entry) == "Zone 3"
+
+        mock_unit.fail_read(1664, None)
+        freezer.tick(SCAN_INTERVAL)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done(wait_background_tasks=True)
+
+    assert mock_config_entry.state is ConfigEntryState.LOADED
+    assert _zone_3_name(device_registry, mock_config_entry) == "Zone 3 (CIRCB)"
+    assert hass.states.get(climate) is not None
+
+
+def _zone_3_name(device_registry: dr.DeviceRegistry, entry: MockConfigEntry) -> str:
+    zone = device_registry.async_get_child_device_by_identifier(
+        (DOMAIN, f"{SERIAL_NUMBER}_zone_3"), entry.entry_id
+    )
+    assert zone is not None
+    return zone.name
+
+
 async def test_appliance_sensors_survive_a_failed_first_poll(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
