@@ -760,7 +760,7 @@
     'state': 'off',
   })
 # ---
-# name: test_entities[binary_sensor.gtw_08_ehc_04_zone_3_pump-entry]
+# name: test_entities[binary_sensor.gtw_08_ehc_04_zone_3_circb_pump-entry]
   EntityRegistryEntrySnapshot({
     'aliases': list([
       None,
@@ -774,7 +774,7 @@
     'disabled_by': None,
     'domain': 'binary_sensor',
     'entity_category': None,
-    'entity_id': 'binary_sensor.gtw_08_ehc_04_zone_3_pump',
+    'entity_id': 'binary_sensor.gtw_08_ehc_04_zone_3_circb_pump',
     'has_entity_name': True,
     'hidden_by': None,
     'icon': None,
@@ -797,14 +797,14 @@
     'unit_of_measurement': None,
   })
 # ---
-# name: test_entities[binary_sensor.gtw_08_ehc_04_zone_3_pump-state]
+# name: test_entities[binary_sensor.gtw_08_ehc_04_zone_3_circb_pump-state]
   StateSnapshot({
     'attributes': ReadOnlyDict({
       <EntityStateAttribute.DEVICE_CLASS: 'device_class'>: 'running',
-      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Zone 3 Pump',
+      <EntityStateAttribute.FRIENDLY_NAME: 'friendly_name'>: 'Zone 3 (CIRCB) Pump',
     }),
     'context': <ANY>,
-    'entity_id': 'binary_sensor.gtw_08_ehc_04_zone_3_pump',
+    'entity_id': 'binary_sensor.gtw_08_ehc_04_zone_3_circb_pump',
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,

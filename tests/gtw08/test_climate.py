@@ -31,7 +31,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 
 ZONE_1 = "climate.gtw_08_ehc_04_zone_1"
-ZONE_3 = "climate.gtw_08_ehc_04_zone_3"
+ZONE_3 = "climate.gtw_08_ehc_04_zone_3_circb"
 
 
 @pytest.fixture

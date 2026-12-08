@@ -157,7 +157,11 @@ HOLDING: dict[int, int | list[int]] = {
     **zone(
         3,
         {
+            640: 1,  # CH only
             641: 2,  # mixing circuit
+            642: 0x4349,  # "CIRCB"
+            643: 0x5243,
+            644: 0x4200,
             645: 0x1904,
             648: 0,
             649: 2,

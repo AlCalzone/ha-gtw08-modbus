@@ -82,9 +82,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: Gtw08ConfigEntry) -> boo
     entry.runtime_data = Gtw08RuntimeData(readings, settings, appliance.id)
 
     # Entities are created from what the appliance serves now. A block or
-    # zone the library finds later needs a reload to get its entities.
+    # zone the library finds later needs a reload to get its entities. So
+    # does a zone name, which names the zone's device.
     served = entry.runtime_data.served_components
     zones = set(device.zone_slots)
+    named = _named_zones(device)
 
     reload_scheduled = False
 
@@ -94,6 +96,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: Gtw08ConfigEntry) -> boo
         if reload_scheduled or (
             entry.runtime_data.served_components <= served
             and set(device.zone_slots) <= zones
+            and _named_zones(device) <= named
         ):
             return
         reload_scheduled = True
@@ -104,6 +107,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: Gtw08ConfigEntry) -> boo
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+def _named_zones(device: Gtw08Appliance) -> set[int]:
+    return {number for number, zone in device.zone_slots.items() if zone.name}
 
 
 async def async_remove_config_entry_device(

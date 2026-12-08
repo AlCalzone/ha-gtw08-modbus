@@ -121,6 +121,9 @@
     }
   },
   "device": {
+    "named_zone": {
+      "name": "Zone {number} ({name})"
+    },
     "zone": {
       "name": "Zone {number}"
     }

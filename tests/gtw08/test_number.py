@@ -36,7 +36,7 @@ async def test_entities(
     ("entity_id", "value", "address", "expected"),
     [
         pytest.param(
-            "number.gtw_08_ehc_04_zone_3_heating_curve_gradient",
+            "number.gtw_08_ehc_04_zone_3_circb_heating_curve_gradient",
             0.9,
             1698,
             9,
