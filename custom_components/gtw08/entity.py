@@ -89,11 +89,15 @@ class Gtw08Entity(CoordinatorEntity[Gtw08DataUpdateCoordinator]):
         """Place the entity on the appliance, or on the zone it belongs to."""
         if (number := self.entity_description.zone) is None:
             return self.coordinator.device_info
+        placeholders = {"number": str(number)}
+        # The name is the zone's short name on the appliance's display
+        if (name := zone_of(self.coordinator.device, number).name) is not None:
+            placeholders["name"] = name
         return dr.ChildDeviceInfo(
             identifiers={(DOMAIN, zone_identifier(base, number))},
             parent_device_id=runtime_data.appliance_device_id,
-            translation_key="zone",
-            translation_placeholders={"number": str(number)},
+            translation_key="zone" if name is None else "named_zone",
+            translation_placeholders=placeholders,
         )
 
     @property

@@ -64,7 +64,7 @@ async def test_devices(
         for number in (1, 2, 3)
     ]
     assert [zone.parent_device_id for zone in zones] == [appliance.id] * 3
-    assert [zone.name for zone in zones] == ["Zone 1", "Zone 2", "Zone 3"]
+    assert [zone.name for zone in zones] == ["Zone 1", "Zone 2", "Zone 3 (CIRCB)"]
 
 
 @pytest.mark.parametrize(
