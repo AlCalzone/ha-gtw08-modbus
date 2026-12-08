@@ -136,8 +136,8 @@ class Gtw08Climate(Gtw08Entity, ClimateEntity):
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set the manual temperature and the mode passed along with it.
 
-        Without a mode, a scheduled zone or one on holiday switches to manual so it holds the
-        new temperature, and a zone that is off stays off.
+        Without a mode, a scheduled zone or one on holiday switches to manual
+        so it holds the new temperature, and a zone that is off stays off.
         """
         hvac_mode = kwargs.get(ATTR_HVAC_MODE)
         # Check the mode before writing, so a refused call writes nothing.
