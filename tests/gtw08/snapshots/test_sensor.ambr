@@ -1488,7 +1488,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '4000',
+    'state': '8000',
   })
 # ---
 # name: test_entities[sensor.gtw_08_ehc_04_operating_hours-entry]
@@ -1604,7 +1604,7 @@
     'last_changed': <ANY>,
     'last_reported': <ANY>,
     'last_updated': <ANY>,
-    'state': '1500',
+    'state': '3000',
   })
 # ---
 # name: test_entities[sensor.gtw_08_ehc_04_outdoor_temperature-entry]
@@ -2717,6 +2717,7 @@
         'manual',
         'off',
         'temporary',
+        'holiday',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -2759,6 +2760,7 @@
         'manual',
         'off',
         'temporary',
+        'holiday',
       ]),
     }),
     'context': <ANY>,
@@ -3130,6 +3132,7 @@
         'manual',
         'off',
         'temporary',
+        'holiday',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -3172,6 +3175,7 @@
         'manual',
         'off',
         'temporary',
+        'holiday',
       ]),
     }),
     'context': <ANY>,
@@ -3485,6 +3489,7 @@
         'manual',
         'off',
         'temporary',
+        'holiday',
       ]),
     }),
     'config_entry_id': <ANY>,
@@ -3527,6 +3532,7 @@
         'manual',
         'off',
         'temporary',
+        'holiday',
       ]),
     }),
     'context': <ANY>,

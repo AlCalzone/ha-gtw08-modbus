@@ -514,6 +514,7 @@
       "zone_mode": {
         "name": "Operating mode",
         "state": {
+          "holiday": "Holiday",
           "manual": "Manual",
           "off": "Off",
           "scheduling": "Scheduling",

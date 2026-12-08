@@ -118,6 +118,20 @@ async def test_set_temperature_keeps_manual(
 
 
 @pytest.mark.usefixtures("init_integration")
+async def test_holiday_is_auto(
+    hass: HomeAssistant,
+    mock_unit: MockModbusUnit,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test a zone on holiday shows as auto, because its schedule runs it."""
+    mock_unit.holding[2132] = 4
+    freezer.tick(SCAN_INTERVAL)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(ZONE_3).state == HVACMode.AUTO
+
+
+@pytest.mark.usefixtures("init_integration")
 async def test_write_failure(hass: HomeAssistant, mock_unit: MockModbusUnit) -> None:
     """Test a refused write raises a translated error."""
     mock_unit.fail_write(649, ModbusTimeoutError())

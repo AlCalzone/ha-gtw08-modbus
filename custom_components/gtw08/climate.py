@@ -32,6 +32,7 @@ HVAC_MODES = {
     ZoneMode.TEMPORARY: HVACMode.AUTO,
     ZoneMode.MANUAL: HVACMode.HEAT,
     ZoneMode.OFF: HVACMode.OFF,
+    ZoneMode.HOLIDAY: HVACMode.AUTO,
 }
 ZONE_MODES = {
     HVACMode.AUTO: ZoneMode.SCHEDULING,
