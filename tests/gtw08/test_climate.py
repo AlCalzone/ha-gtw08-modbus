@@ -123,12 +123,21 @@ async def test_holiday_is_auto(
     mock_unit: MockModbusUnit,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Test a zone on holiday shows as auto, because its schedule runs it."""
+    """Test a zone on holiday shows as auto, and a temperature holds it in manual."""
     mock_unit.holding[2132] = 4
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     assert hass.states.get(ZONE_3).state == HVACMode.AUTO
+
+    await hass.services.async_call(
+        CLIMATE_DOMAIN,
+        SERVICE_SET_TEMPERATURE,
+        {ATTR_ENTITY_ID: ZONE_3, ATTR_TEMPERATURE: 19},
+        blocking=True,
+    )
+    assert mock_unit.holding[1688] == 190
+    assert mock_unit.holding[1673] == 1
 
 
 @pytest.mark.usefixtures("init_integration")

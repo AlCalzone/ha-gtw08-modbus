@@ -136,7 +136,7 @@ class Gtw08Climate(Gtw08Entity, ClimateEntity):
     async def async_set_temperature(self, **kwargs: Any) -> None:
         """Set the manual temperature and the mode passed along with it.
 
-        Without a mode, a scheduled zone switches to manual so it holds the
+        Without a mode, a scheduled zone or one on holiday switches to manual so it holds the
         new temperature, and a zone that is off stays off.
         """
         hvac_mode = kwargs.get(ATTR_HVAC_MODE)
@@ -154,7 +154,7 @@ class Gtw08Climate(Gtw08Entity, ClimateEntity):
         )
         if hvac_mode is not None:
             await self._async_write(zone.async_write_mode(ZONE_MODES[hvac_mode]))
-        elif zone.mode in (ZoneMode.SCHEDULING, ZoneMode.TEMPORARY):
+        elif zone.mode in (ZoneMode.SCHEDULING, ZoneMode.TEMPORARY, ZoneMode.HOLIDAY):
             await self._async_write(zone.async_write_mode(ZoneMode.MANUAL))
 
     @override
