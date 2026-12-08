@@ -3,6 +3,7 @@
 from unittest.mock import MagicMock, patch
 
 from freezegun.api import FrozenDateTimeFactory
+from modbus_connection import IllegalDataAddressError
 from modbus_connection.mock import MockModbusUnit
 import pytest
 from pytest_homeassistant.common import (
@@ -35,6 +36,26 @@ async def test_entities(
 ) -> None:
     """Test the sensor entities and their states."""
     await snapshot_platform(hass, entity_registry, snapshot, init_integration.entry_id)
+
+
+async def test_burner_temperatures(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_get_unit: MagicMock,
+    mock_unit: MockModbusUnit,
+) -> None:
+    """Test only an appliance with a burner gets the return temperature."""
+    assert hass.states.get(f"{PREFIX}_return_temperature") is None
+
+    mock_unit.holding[129] = 0x0008  # CU-GH08
+    mock_unit.fail_read(9230, IllegalDataAddressError())
+    mock_config_entry.add_to_hass(hass)
+    with patch("custom_components.gtw08.PLATFORMS", [Platform.SENSOR]):
+        await hass.config_entries.async_setup(mock_config_entry.entry_id)
+        await hass.async_block_till_done()
+
+    assert hass.states.get(f"{PREFIX}_return_temperature") is not None
+    assert hass.states.get(f"{PREFIX}_heat_pump_return_temperature") is None
 
 
 @pytest.mark.usefixtures("init_integration")
