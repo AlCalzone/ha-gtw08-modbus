@@ -76,8 +76,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: Gtw08ConfigEntry) -> boo
     await settings.async_refresh()
 
     # Register the appliance first, because each zone links to its id.
-    appliance = dr.async_get(hass).async_get_or_create(
-        config_entry_id=entry.entry_id, **readings.device_info
+    appliance = dr.async_get(hass).async_get_or_create_from_info(
+        config_entry_id=entry.entry_id, device_info=readings.device_info
     )
     entry.runtime_data = Gtw08RuntimeData(readings, settings, appliance.id)
 
